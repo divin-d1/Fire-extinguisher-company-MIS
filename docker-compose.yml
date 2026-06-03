@@ -1,0 +1,166 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: fire_postgres
+    environment:
+      POSTGRES_USER: tzw
+      POSTGRES_PASSWORD: tzw_secret
+      POSTGRES_DB: fire_management
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-backup-dir.sh:/docker-entrypoint-initdb.d/99-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tzw -d fire_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    image: node:20-alpine
+    working_dir: /app/database
+    volumes:
+      - ./database:/app/database
+      - ./package.json:/app/package.json
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+    command: sh -c "npm install prisma @prisma/client tsx bcryptjs && npx prisma migrate deploy && npx tsx seed.ts"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      JWT_EXPIRES_IN: 24h
+      PORT: 3001
+      NODE_ENV: production
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  user-service:
+    build:
+      context: .
+      dockerfile: services/users/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      PORT: 3002
+      NODE_ENV: production
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  extinguisher-service:
+    build:
+      context: .
+      dockerfile: services/extinguishers/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      NOTIFICATION_SERVICE_URL: http://notification-service:3006
+      PORT: 3003
+      NODE_ENV: production
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      notification-service:
+        condition: service_started
+
+  inspection-service:
+    build:
+      context: .
+      dockerfile: services/inspections/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      NOTIFICATION_SERVICE_URL: http://notification-service:3006
+      PORT: 3004
+      NODE_ENV: production
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  report-service:
+    build:
+      context: .
+      dockerfile: services/reports/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      PORT: 3005
+      NODE_ENV: production
+    ports:
+      - "3005:3005"
+    volumes:
+      - ./exports:/app/exports
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notifications/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://tzw:tzw_secret@postgres:5432/fire_management?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+      PORT: 3006
+      NODE_ENV: production
+    ports:
+      - "3006:3006"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      GATEWAY_PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      USER_SERVICE_URL: http://user-service:3002
+      EXTINGUISHER_SERVICE_URL: http://extinguisher-service:3003
+      INSPECTION_SERVICE_URL: http://inspection-service:3004
+      REPORT_SERVICE_URL: http://report-service:3005
+      NOTIFICATION_SERVICE_URL: http://notification-service:3006
+      JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret-change-in-production}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - user-service
+      - extinguisher-service
+      - inspection-service
+      - report-service
+      - notification-service
+
+volumes:
+  postgres_data:

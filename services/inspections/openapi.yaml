@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info:
+  title: Inspection & Maintenance Service API
+  version: 1.0.0
+paths:
+  /api/inspections/schedule:
+    post:
+      summary: Schedule inspection
+      security: [{ bearerAuth: [] }]
+      tags: [Inspections]
+  /api/inspections:
+    get:
+      summary: List inspections
+      security: [{ bearerAuth: [] }]
+      tags: [Inspections]
+  /api/inspections/{id}/complete:
+    patch:
+      summary: Complete inspection (Inspector)
+      security: [{ bearerAuth: [] }]
+      tags: [Inspections]
+  /api/maintenance:
+    get:
+      summary: List maintenance logs
+      security: [{ bearerAuth: [] }]
+      tags: [Maintenance]
+    post:
+      summary: Log maintenance activity
+      security: [{ bearerAuth: [] }]
+      tags: [Maintenance]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: TZW LTD Fire Extinguisher Management System
+  description: |
+    Unified API Gateway for all microservices.
+
+    **Security notes:**
+    - Destructive actions (logout, delete) require `confirm: true` in body or `X-Confirm-Action: true` header.
+    - All actions are logged in the audit trail.
+    - Use Bearer JWT from `/api/auth/login` for protected routes.
+  version: 1.0.0
+  contact:
+    name: TZW LTD
+servers:
+  - url: http://localhost:3000
+    description: API Gateway
+tags:
+  - name: Authentication
+  - name: Users
+  - name: Extinguishers
+  - name: Inspections
+  - name: Maintenance
+  - name: Reports
+  - name: Notifications
+paths:
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Tokens returned
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout (requires confirm:true)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: boolean, enum: [true] }
+      responses:
+        '428':
+          description: Confirmation required - alert returned
+  /api/users/register:
+    post:
+      tags: [Users]
+      summary: Register user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+  /api/users/profile:
+    get:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: View profile
+    put:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Update profile
+  /api/extinguishers:
+    get:
+      tags: [Extinguishers]
+      security: [{ bearerAuth: [] }]
+      summary: List all extinguishers
+    post:
+      tags: [Extinguishers]
+      security: [{ bearerAuth: [] }]
+      summary: Register extinguisher
+  /api/extinguishers/{id}:
+    delete:
+      tags: [Extinguishers]
+      security: [{ bearerAuth: [] }]
+      summary: Delete (Admin, requires confirm:true)
+  /api/inspections/schedule:
+    post:
+      tags: [Inspections]
+      security: [{ bearerAuth: [] }]
+      summary: Schedule inspection
+  /api/maintenance:
+    post:
+      tags: [Maintenance]
+      security: [{ bearerAuth: [] }]
+      summary: Log maintenance
+  /api/reports/dashboard:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Real-time dashboard
+  /api/reports/export/{type}:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Export report
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema:
+            enum: [inventory, inspections, compliance, maintenance]
+        - name: format
+          in: query
+          schema:
+            enum: [json, csv, pdf]
+            default: json
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    RegisterRequest:
+      type: object
+      required: [firstName, lastName, email, password]
+      properties:
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string }
+        password: { type: string, minLength: 8 }

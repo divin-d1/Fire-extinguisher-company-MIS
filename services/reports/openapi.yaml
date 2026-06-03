@@ -1,0 +1,49 @@
+openapi: 3.0.3
+info:
+  title: Reporting Service API
+  version: 1.0.0
+paths:
+  /api/reports/inventory:
+    get:
+      summary: Inventory report
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+  /api/reports/inspections:
+    get:
+      summary: Inspection report
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+  /api/reports/compliance:
+    get:
+      summary: Compliance report
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+  /api/reports/maintenance:
+    get:
+      summary: Maintenance report
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+  /api/reports/dashboard:
+    get:
+      summary: Real-time dashboard (all reports)
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+  /api/reports/export/{type}:
+    get:
+      summary: Export report (format=pdf|csv|json)
+      security: [{ bearerAuth: [] }]
+      tags: [Reports]
+      parameters:
+        - name: type
+          in: path
+          schema:
+            enum: [inventory, inspections, compliance, maintenance]
+        - name: format
+          in: query
+          schema:
+            enum: [pdf, csv, json]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

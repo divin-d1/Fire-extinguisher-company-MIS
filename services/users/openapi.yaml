@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: User Management Service API
+  version: 1.0.0
+paths:
+  /api/users/register:
+    post:
+      summary: Register new user
+      tags: [Users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+  /api/users/profile:
+    get:
+      summary: View profile
+      security: [{ bearerAuth: [] }]
+      tags: [Users]
+    put:
+      summary: Update profile
+      security: [{ bearerAuth: [] }]
+      tags: [Users]
+  /api/users/change-password:
+    post:
+      summary: Change password
+      security: [{ bearerAuth: [] }]
+      tags: [Users]
+  /api/users/forgot-password:
+    post:
+      summary: Request password reset
+      tags: [Users]
+  /api/users/reset-password:
+    post:
+      summary: Reset password with token
+      tags: [Users]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

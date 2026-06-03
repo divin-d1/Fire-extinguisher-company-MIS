@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  INSPECTOR
+  USER
+}
+
+enum ExtinguisherType {
+  WATER
+  CO2
+  FOAM
+  DRY_CHEMICAL
+}
+
+enum ExtinguisherSize {
+  LB_1_5
+  LB_5
+  LB_9
+  LB_12
+}
+
+enum ExtinguisherStatus {
+  ACTIVE
+  EXPIRED
+  MAINTENANCE
+  DECOMMISSIONED
+}
+
+enum InspectionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  OVERDUE
+}
+
+enum NotificationType {
+  INSPECTION_SCHEDULED
+  INSPECTION_REMINDER
+  MAINTENANCE_LOGGED
+  COMPLIANCE_ALERT
+  PASSWORD_RESET
+  SYSTEM
+}
+
+model User {
+  id            String    @id @default(uuid())
+  firstName     String    @map("first_name")
+  lastName      String    @map("last_name")
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  role          UserRole  @default(USER)
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  refreshTokens     RefreshToken[]
+  passwordResets    PasswordResetToken[]
+  scheduledInspections Inspection[] @relation("ScheduledBy")
+  conductedInspections Inspection[] @relation("ConductedBy")
+  maintenanceLogs   MaintenanceLog[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+model FireExtinguisher {
+  id               String             @id @default(uuid())
+  serialNumber     String             @unique @map("serial_number")
+  location         String
+  type             ExtinguisherType
+  size             ExtinguisherSize
+  installationDate DateTime           @map("installation_date")
+  expiryDate       DateTime           @map("expiry_date")
+  status           ExtinguisherStatus @default(ACTIVE)
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  inspections     Inspection[]
+  maintenanceLogs MaintenanceLog[]
+
+  @@index([serialNumber])
+  @@index([status])
+  @@index([expiryDate])
+  @@index([location])
+  @@map("fire_extinguishers")
+}
+
+model Inspection {
+  id              String           @id @default(uuid())
+  extinguisherId  String           @map("extinguisher_id")
+  scheduledById   String           @map("scheduled_by_id")
+  conductedById   String?          @map("conducted_by_id")
+  scheduledDate   DateTime         @map("scheduled_date")
+  scheduledTime   String           @map("scheduled_time")
+  status          InspectionStatus @default(SCHEDULED)
+  resultNotes     String?          @map("result_notes")
+  completedAt     DateTime?        @map("completed_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  extinguisher FireExtinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Cascade)
+  scheduledBy  User             @relation("ScheduledBy", fields: [scheduledById], references: [id])
+  conductedBy  User?            @relation("ConductedBy", fields: [conductedById], references: [id])
+
+  @@index([extinguisherId])
+  @@index([scheduledDate])
+  @@index([status])
+  @@map("inspections")
+}
+
+model MaintenanceLog {
+  id              String   @id @default(uuid())
+  extinguisherId  String   @map("extinguisher_id")
+  inspectorId     String   @map("inspector_id")
+  actionTaken     String   @map("action_taken")
+  maintenanceDate DateTime @map("maintenance_date")
+  issuesIdentified String? @map("issues_identified")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  extinguisher FireExtinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Cascade)
+  inspector    User             @relation(fields: [inspectorId], references: [id])
+
+  @@index([extinguisherId])
+  @@index([maintenanceDate])
+  @@map("maintenance_logs")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String?          @map("user_id")
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  resource   String
+  resourceId String?  @map("resource_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}

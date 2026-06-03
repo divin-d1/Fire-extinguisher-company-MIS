@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared" },
+    { "path": "services/auth" },
+    { "path": "services/users" },
+    { "path": "services/extinguishers" },
+    { "path": "services/inspections" },
+    { "path": "services/reports" },
+    { "path": "services/notifications" },
+    { "path": "services/gateway" }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "fire-extinguisher-management",
+  "version": "1.0.0",
+  "description": "TZW LTD Fire Extinguisher Management System - RESTful Microservices",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "database"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "postinstall": "npm run db:generate",
+    "dev": "docker compose up --build",
+    "db:generate": "npm run generate -w database",
+    "db:migrate": "npm run migrate -w database",
+    "db:seed": "npm run seed -w database",
+    "db:export": "node scripts/export-database.js",
+    "test": "node --test tests/api.test.mjs",
+    "test:api": "node --test tests/api.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

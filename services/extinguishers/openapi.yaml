@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Fire Extinguisher Management Service API
+  version: 1.0.0
+paths:
+  /api/extinguishers:
+    get:
+      summary: List all fire extinguishers
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+    post:
+      summary: Register new fire extinguisher
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+  /api/extinguishers/{id}:
+    get:
+      summary: Get extinguisher by ID
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+    put:
+      summary: Update extinguisher
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+    delete:
+      summary: Delete extinguisher (requires confirm:true)
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+  /api/extinguishers/{id}/status:
+    get:
+      summary: Check extinguisher status and compliance
+      security: [{ bearerAuth: [] }]
+      tags: [Extinguishers]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
