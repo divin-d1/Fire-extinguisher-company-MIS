@@ -6,4 +6,3 @@ coverage/
 exports/*.pdf
 exports/*.csv
 !exports/.gitkeep
-config.bat
